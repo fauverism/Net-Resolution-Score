@@ -39,5 +39,6 @@ export function useApi<T>(url: string, schema: z.ZodType<T>): Load<T> {
 export function apiUrl(path: string, params: Record<string, string | number | undefined>): string {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined) p.set(k, String(v));
-  return `/api/${path}?${p}`;
+  const qs = p.toString();
+  return qs ? `/api/${path}?${qs}` : `/api/${path}`;
 }
