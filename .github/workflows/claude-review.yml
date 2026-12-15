@@ -1,0 +1,77 @@
+name: Claude review
+
+# Reviews each pull request against CLAUDE.md's non-negotiables and posts comments.
+# Needs the ANTHROPIC_API_KEY repository secret; without it the job skips (stays green).
+# Optional repository variable CLAUDE_REVIEW_MODEL picks the model; otherwise the action's default.
+# Comments only: it never approves, pushes or merges.
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Skip drafts and forks (forks don't get secrets).
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Explain skip
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::Claude review skipped. Add the ANTHROPIC_API_KEY repository secret to enable it."
+
+      - uses: actions/checkout@v6
+        if: env.HAS_KEY == 'true'
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        if: env.HAS_KEY == 'true'
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: >-
+            --max-turns 30
+            --permission-mode default
+            ${{ vars.CLAUDE_REVIEW_MODEL && format('--model {0}', vars.CLAUDE_REVIEW_MODEL) || '' }}
+            --allowedTools "Read,Glob,Grep,mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            You are reviewing a pull request for NRS (Net Resolution Score). Read CLAUDE.md first:
+            its "Non-negotiables" and "Before you finish a change" sections are the review bar.
+            The PR branch is checked out. Get the diff with `gh pr diff`.
+
+            Look for, in this order:
+            1. Anything that can raise a score under uncertainty (non-negotiable 1): a category
+               raised instead of lowered, a fallback or tie-break that picks the higher category,
+               a prompt change that loosens "choose the lower category".
+            2. Unredacted text that could reach the model, logs, the browser or fixtures
+               (non-negotiable 2): transcript reads that bypass loadScoringInputs() or redact(),
+               logs that print transcript text, quotes or goals.
+            3. A hardcoded model name, or sampling parameters such as temperature (non-negotiable 3).
+            4. An external boundary without Zod validation (non-negotiable 4): LLM output, file
+               imports, API requests or responses.
+            5. Score math outside packages/core, or new score math without a Vitest test.
+            6. A metric that can't be split by channel.
+            7. Correctness bugs and missing tests for changed behavior.
+
+            Rules:
+            - Post one inline comment per real problem, on the line, with a concrete fix.
+            - Skip style and formatting: lint and Prettier run in CI.
+            - Don't comment on things you aren't sure are wrong; say "question:" if you need to ask.
+            - Never paste transcript text, quotes or personal data into comments.
+            - Finish with one short `gh pr comment` summary: the findings by number above, or
+              "No blocking issues found." Don't approve or request changes.
