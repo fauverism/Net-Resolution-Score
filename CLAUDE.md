@@ -62,7 +62,7 @@ npm run pipeline   # `all`: ingest → redact → score → link → aggregate �
 npm run pipeline -- <stage> [opts]   # one stage, e.g. aggregate --from 2026-10-01 --to 2026-10-31
 npm run eval -- --prompt scorer.v1 [--prompt scorer.v2]   # accuracy vs seed + golden set; exits 1 below evals/config.json threshold
 npm run dev        # dashboard for ANTHROPIC_MODEL (demo: seed -- --demo-scores, then ANTHROPIC_MODEL=demo-answer-key)
-npm test           # Vitest across all packages
+npm test           # Vitest across all packages; `npm run check` = every gate; `npm run test:a11y` = Chromium WCAG audit
 ```
 
 ## Env
