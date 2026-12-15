@@ -4,7 +4,15 @@ import { migrate, openDb } from './db.ts';
 describe('migrate', () => {
   it('creates the initial schema and is idempotent', () => {
     const db = openDb(':memory:');
-    expect(migrate(db)).toEqual(['001_init.sql']);
+    expect(migrate(db)).toEqual([
+      '001_init.sql',
+      '002_redacted_transcripts.sql',
+      '003_scoring.sql',
+      '004_linking.sql',
+      '005_drivers.sql',
+      '006_repeat_contacts.sql',
+      '007_calibrations.sql',
+    ]);
     expect(migrate(db)).toEqual([]);
 
     const tables = db
@@ -19,6 +27,7 @@ describe('migrate', () => {
         'reclassifications',
         'surveys',
         'runs',
+        'redacted_transcripts',
       ]),
     );
   });

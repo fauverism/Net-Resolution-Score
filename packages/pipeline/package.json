@@ -13,9 +13,10 @@
   "scripts": {
     "cli": "tsx src/cli.ts",
     "seed": "tsx src/cli.ts seed",
-    "all": "tsx src/cli.ts all"
+    "pipeline": "tsx src/pipeline.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.10.0",
     "@nrs/core": "*",
     "better-sqlite3": "^12.4.0",
     "zod": "^4.1.0"

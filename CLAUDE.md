@@ -14,7 +14,7 @@ customer interaction, whether a human or an AI agent handled it.
 | Detractor | Unresolved, escalated, abandoned, **or** customer returned about the same goal within the return window |
 
 - **Return window**: defaults to 7 days. Never hardcode it. Resolve it in this
-  order: per-business-line override → env `RETURN_WINDOW_DAYS` → `7`.
+  order: per-business-line override (`RETURN_WINDOW_DAYS_BY_LINE=billing=14,…`) → `RETURN_WINDOW_DAYS` → `7`.
 - **Channels**: `ai_agent | human | hybrid`. Every metric must be reportable per channel.
 
 ## Non-negotiables
@@ -23,7 +23,8 @@ customer interaction, whether a human or an AI agent handled it.
    picks the LOWER one (Promoter > Passive > Detractor). This applies to
    prompts, parsing fallbacks and tie-breaks in code.
 2. **Redact PII before any transcript leaves the process**: LLM calls, logs,
-   exports, fixtures. Redaction runs before scoring, never after.
+   exports, fixtures. Redaction runs before scoring, never after. (Seed PII is fake by design.)
+   Score reads transcripts only via `loadScoringInputs()` (`RedactedTranscript`). Log counts, not values.
 3. **Model comes from env `ANTHROPIC_MODEL`.** Never hardcode a model name in
    code, tests, or fixtures. Fail fast if it's unset.
 4. **Validate every external boundary with Zod**: LLM output, file imports and
@@ -43,32 +44,32 @@ customer interaction, whether a human or an AI agent handled it.
 packages/core       types, Zod schemas, pure score math
 packages/pipeline   CLI (src/cli.ts), db + SQL migrations (migrations/*.sql)
 apps/dashboard      Vite + React on :5150; Hono API in server/ on :5151, proxied at /api
-data/               SQLite db (better-sqlite3, gitignored), fixtures (PII-free)
+data/               SQLite db + fixtures/ground-truth.json (both gitignored, rebuilt by seed)
 evals/              scorer accuracy evals against labeled transcripts
 ```
 
 - **ingest** (pipeline stages, in order): parse and validate raw interactions.
 - **redact**: strip PII.
 - **score**: Anthropic API → Zod-validated category and effort.
-- **link**: detect same-goal returns within the window.
-- **aggregate**: NRS by channel and business line. Also: `drivers`, `calibrate`.
+- **link**: window candidates → LLM same-goal check → `reclassifications` row (score rows never edited).
+- **aggregate**: NRS by channel and business line → `runs`. **drivers**: cluster detractor goals, rank by volume × severity, AI-suggested fix/owner for the top 3 → `driver_runs`. **calibrate**: latest eval → Decision-ready / Calibrating → `calibrations`.
 
 ## Commands
 
 ```bash
-npm run seed       # migrate db + load fixtures into data/ SQLite
-npm run pipeline   # `all`: ingest → score → link → aggregate → drivers
-npm run cli -w @nrs/pipeline -- <cmd>   # run one stage
-npm run eval       # run scorer evals in /evals
-npm run dev        # start the dashboard
-npm test           # Vitest across all packages
+npm run seed       # reproducible synthetic data (--seed N); never calls the LLM
+npm run pipeline   # `all`: ingest → redact → score → link → aggregate → drivers (-- --limit N)
+npm run pipeline -- <stage> [opts]   # one stage, e.g. aggregate --from 2026-10-01 --to 2026-10-31
+npm run eval -- --prompt scorer.v1 [--prompt scorer.v2]   # accuracy vs seed + golden set; exits 1 below evals/config.json threshold
+npm run dev        # dashboard for ANTHROPIC_MODEL (demo: seed -- --demo-scores, then ANTHROPIC_MODEL=demo-answer-key)
+npm test           # Vitest across all packages; `npm run check` = every gate; `npm run test:a11y` = Chromium WCAG audit
 ```
 
 ## Env
 
 - `ANTHROPIC_API_KEY`: required for scoring.
 - `ANTHROPIC_MODEL`: required. The scoring model.
-- `RETURN_WINDOW_DAYS` (default `7`), `SCORING_CONCURRENCY` (default `5`), `NRS_DB_PATH`.
+- `RETURN_WINDOW_DAYS` (default `7`), `SCORING_CONCURRENCY` (default `5`), `SCORING_EFFORT`, `NRS_DB_PATH`.
 
 ## Before you finish a change
 
