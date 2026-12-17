@@ -12,6 +12,7 @@ describe('migrate', () => {
       '005_drivers.sql',
       '006_repeat_contacts.sql',
       '007_calibrations.sql',
+      '008_interaction_source.sql',
     ]);
     expect(migrate(db)).toEqual([]);
 
@@ -39,7 +40,7 @@ describe('migrate', () => {
     expect(() =>
       db
         .prepare(
-          "INSERT INTO interactions VALUES ('i1', 'c1', 'email', '2026-11-01T00:00:00Z', '', 'billing')",
+          "INSERT INTO interactions (id, customer_id, channel, started_at, transcript, business_line) VALUES ('i1', 'c1', 'email', '2026-11-01T00:00:00Z', '', 'billing')",
         )
         .run(),
     ).toThrow(/CHECK constraint/);
