@@ -17,6 +17,12 @@ seed options:
   --demo-scores       also fill scores from the answer key (model "demo-answer-key"),
                       so the dashboard can be shown without an API key
 
+ingest options:
+  --file <path>       CSV of conversations to import (columns: interaction_id, customer_id,
+                      channel, started_at, business_line, transcript)
+  --skip-invalid      import the valid rows even if some rows are invalid
+  --allow-mixed       allow importing into a database that holds seed data
+
 score / link options:
   --limit <n>         judge at most n new items (cheap test runs)
 

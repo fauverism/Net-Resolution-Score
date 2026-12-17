@@ -24,14 +24,9 @@ function db(rows: Row[], extra: (d: Db) => void = () => {}): Db {
   for (const r of rows) {
     const channel = r.channel ?? 'ai_agent';
     const line = r.line ?? 'billing';
-    d.prepare('INSERT INTO interactions VALUES (?, ?, ?, ?, ?, ?)').run(
-      r.id,
-      'c1',
-      channel,
-      r.at,
-      'Customer: hi',
-      line,
-    );
+    d.prepare(
+      'INSERT INTO interactions (id, customer_id, channel, started_at, transcript, business_line) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(r.id, 'c1', channel, r.at, 'Customer: hi', line);
     if (!r.score) continue;
     const base = {
       interactionId: r.id,

@@ -5,6 +5,16 @@ import type { SeedData } from './generate.ts';
 
 /** Replaces all data in the db with the seed set and writes the hidden labels to `groundTruthPath`. */
 export function writeSeed(db: Db, data: SeedData, groundTruthPath: string): void {
+  const imported = db
+    .prepare("SELECT count(*) FROM interactions WHERE source = 'import'")
+    .pluck()
+    .get() as number;
+  if (imported > 0) {
+    throw new Error(
+      `[seed] this database holds ${imported} imported interactions, and seeding replaces everything in it. ` +
+        'Seed a separate database instead (e.g. NRS_DB_PATH=data/demo.db npm run seed).',
+    );
+  }
   db.transaction(() => {
     for (const t of [
       'scores',

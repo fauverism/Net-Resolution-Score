@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { parseArgs } from 'node:util';
 import Anthropic from '@anthropic-ai/sdk';
 import { requireModel, type Config } from './config.ts';
 import { migrate, openDb } from './db.ts';
 import { resolveFromRoot } from './paths.ts';
+import { runIngest } from './ingest/stage.ts';
 import { runRedaction } from './redact/index.ts';
 import { defaultPeriod, runAggregate } from './aggregate/stage.ts';
 import { runCalibrate } from './calibrate/stage.ts';
@@ -23,12 +26,6 @@ export interface CommandContext {
 }
 
 export type Command = (ctx: CommandContext, args?: string[]) => Promise<void>;
-
-const notYet =
-  (name: string): Command =>
-  async ({ log }) => {
-    log(`[${name}] not implemented yet`);
-  };
 
 /**
  * Migrates the db and replaces its contents with reproducible synthetic data.
@@ -91,6 +88,42 @@ const withDb =
       db.close();
     }
   };
+
+/**
+ * Imports conversations from a CSV file: `ingest --file conversations.csv`.
+ * `--skip-invalid` imports the valid rows when some are invalid; `--allow-mixed` permits a db
+ * that also holds seed data. Without --file (e.g. inside `all`) it keeps the db as it is.
+ */
+const ingest: Command = async ({ config, log }, args = []) => {
+  const { values } = parseArgs({
+    args,
+    options: {
+      file: { type: 'string' },
+      'skip-invalid': { type: 'boolean', default: false },
+      'allow-mixed': { type: 'boolean', default: false },
+    },
+    strict: false,
+  });
+  if (typeof values.file !== 'string') {
+    log('[ingest] no --file given; using the interactions already in the db');
+    return;
+  }
+  // npm runs workspace scripts from the package folder; resolve from where the user typed it.
+  const file = path.resolve(process.env.INIT_CWD ?? process.cwd(), values.file);
+  const text = readFileSync(file, 'utf8');
+  const db = openDb(config.dbPath);
+  try {
+    migrate(db);
+    runIngest(
+      db,
+      text,
+      { skipInvalid: values['skip-invalid'] === true, allowMixed: values['allow-mixed'] === true },
+      log,
+    );
+  } finally {
+    db.close();
+  }
+};
 
 /** Must run before score: score only ever sees redacted transcripts. */
 const redactStage = withDb((db, { log }) => {
@@ -259,19 +292,19 @@ export const PIPELINE_STAGES = [
 
 export const COMMANDS = {
   seed,
-  ingest: notYet('ingest'),
+  ingest,
   redact: redactStage,
   score,
   link,
   aggregate,
   drivers,
   calibrate,
-  // Flags go to score, link, aggregate and drivers, e.g. `npm run pipeline -- --limit 20`.
+  // Flags go to ingest, score, link, aggregate and drivers, e.g. `npm run pipeline -- --limit 20`.
   all: async (ctx, args = []) => {
     for (const stage of PIPELINE_STAGES) {
       await COMMANDS[stage](
         ctx,
-        ['score', 'link', 'aggregate', 'drivers'].includes(stage) ? args : [],
+        ['ingest', 'score', 'link', 'aggregate', 'drivers'].includes(stage) ? args : [],
       );
     }
   },

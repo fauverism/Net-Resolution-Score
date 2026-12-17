@@ -48,7 +48,7 @@ data/               SQLite db + fixtures/ground-truth.json (both gitignored, reb
 evals/              scorer accuracy evals against labeled transcripts
 ```
 
-- **ingest** (pipeline stages, in order): parse and validate raw interactions.
+- **ingest** (pipeline stages, in order): `--file x.csv`, Zod-validated per row; never mixes with seed data.
 - **redact**: strip PII.
 - **score**: Anthropic API → Zod-validated category and effort.
 - **link**: window candidates → LLM same-goal check → `reclassifications` row (score rows never edited).
