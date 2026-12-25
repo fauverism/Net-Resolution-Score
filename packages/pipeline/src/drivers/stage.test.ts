@@ -37,14 +37,9 @@ function build(fixtures: Fx[]): Db {
   for (const f of fixtures) {
     const channel = f.channel ?? 'ai_agent';
     const line = f.line ?? 'billing';
-    db.prepare('INSERT INTO interactions VALUES (?, ?, ?, ?, ?, ?)').run(
-      f.id,
-      'c1',
-      channel,
-      at(f.day),
-      'x',
-      line,
-    );
+    db.prepare(
+      'INSERT INTO interactions (id, customer_id, channel, started_at, transcript, business_line) VALUES (?, ?, ?, ?, ?, ?)',
+    ).run(f.id, 'c1', channel, at(f.day), 'x', line);
     if (!f.category) continue; // unscored
     const base = {
       interactionId: f.id,

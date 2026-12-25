@@ -69,10 +69,44 @@ npm run eval -- --prompt scorer.v1   # accuracy vs. labeled data; fails below th
 The model is always read from `ANTHROPIC_MODEL`. Scoring is cached, runs in
 parallel with backoff, and records tokens and cost per run.
 
+## Import your own conversations
+
+Export your conversations to a CSV with these six columns (any order, extra
+columns ignored). [`examples/conversations.example.csv`](examples/conversations.example.csv)
+shows the format.
+
+| Column           | What goes in it                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `interaction_id` | A unique ID for the conversation                                                    |
+| `customer_id`    | The same ID every time the same customer comes back; this is how returns are found  |
+| `channel`        | `ai_agent`, `human`, or `hybrid` (started with AI, finished with a person)          |
+| `started_at`     | Date and time with a zone, e.g. `2026-10-01T14:03:00Z` or `2026-10-01 10:03-04:00`  |
+| `business_line`  | e.g. `billing` (normalized to snake_case, so `Tech Support` becomes `tech_support`) |
+| `transcript`     | The whole conversation, one turn per line, starting `Customer:` or `Agent:`         |
+
+```bash
+export NRS_DB_PATH=data/mine.db   # keep real data apart from the demo
+npm run pipeline -- ingest --file path/to/conversations.csv
+npm run pipeline -- --limit 50    # redact → score → link → aggregate → drivers
+npm run dev                       # the dashboard, on your data
+```
+
+- **Nothing is half-imported.** If any row is invalid, the import stops and
+  lists each problem by line and column. Add `--skip-invalid` to import only
+  the valid rows.
+- **Re-running is safe.** Conversations already imported are skipped, so you
+  can import a growing export again.
+- **Your transcripts stay local.** They're stored in the SQLite file you
+  choose. Redaction runs before anything is sent to the model, and the import
+  logs counts and line numbers, never what a cell contains.
+- **Real and demo data don't mix.** The import refuses a database that holds
+  seed data, and `seed` refuses to wipe one that holds imported conversations.
+
 ### Pipeline
 
 | Stage       | What it does                                                                                            |
 | ----------- | ------------------------------------------------------------------------------------------------------- |
+| `ingest`    | Imports a CSV of conversations, validated row by row                                                    |
 | `redact`    | Strips personal details; logs counts, never values                                                      |
 | `score`     | Asks the model for resolution and effort, validates it, enforces the category                           |
 | `link`      | Finds returns within the window and asks the model whether it was the same goal                         |
@@ -87,9 +121,9 @@ NRS is early. Be clear about what it is today:
 - **Calibrating, not validated.** Accuracy has only been measured on synthetic
   data. A result is marked "Decision-ready" only after at least 50 labeled
   real conversations pass the eval with an inflation rate under 5%.
-- **Importing your own conversations isn't built yet.** The `ingest` stage is
-  next. If you'd like to try NRS on your own data, open an issue describing
-  your format (Zendesk, Intercom, CSV, etc.).
+- **CSV import only, for now.** If your conversations live in Zendesk,
+  Intercom or elsewhere, export to CSV, or open an issue describing your
+  format so a direct import can be added.
 
 ## Development
 
