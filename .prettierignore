@@ -2,3 +2,5 @@ node_modules
 dist
 data
 package-lock.json
+dist-demo
+apps/dashboard/demo/public

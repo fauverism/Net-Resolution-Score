@@ -9,6 +9,8 @@ customer came back about the same problem days later.
 
 _Demo data: synthetic conversations, scored with a built-in answer key._
 
+**[Try the live demo →](https://fauverism.github.io/Net-Resolution-Score/)**
+
 ## Why
 
 - **NPS measures mood, from the few who answer surveys.** NRS covers every
@@ -44,7 +46,11 @@ Three rules hold everywhere in the code:
 
 ## Try the demo (no API key needed)
 
-Requires Node 22+.
+The quickest way is the [live demo](https://fauverism.github.io/Net-Resolution-Score/).
+It runs entirely in your browser: the dashboard's API and a read-only copy of
+the demo database load into the page, and nothing is sent anywhere.
+
+To run it yourself, you need Node 22+.
 
 ```bash
 npm install
@@ -131,7 +137,14 @@ NRS is early. Be clear about what it is today:
 npm test           # unit and component tests (Vitest)
 npm run check      # types, lint, format, tests
 npm run test:a11y  # real-browser WCAG 2.1 AA audit (Chromium)
+npm run build:demo -w @nrs/dashboard    # the static live demo, in apps/dashboard/dist-demo
+npm run preview:demo -w @nrs/dashboard  # serve it on :5152
 ```
+
+The live demo is published to GitHub Pages from `main` by
+`.github/workflows/demo.yml`. It uses the same API code as the server, run in
+the browser over [sql.js](https://sql.js.org), with raw transcripts removed
+from the download.
 
 Layout: `packages/core` holds types, schemas and the pure score math.
 `packages/pipeline` holds the CLI, the database and the stages.
