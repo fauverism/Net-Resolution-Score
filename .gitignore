@@ -10,3 +10,7 @@ data/fixtures/ground-truth.json
 # Eval run outputs (ids and labels only) and golden sets with real transcripts
 evals/results/*.json
 evals/golden/*.jsonl
+
+# Hosted demo build (npm run build:demo -w @nrs/dashboard)
+apps/dashboard/dist-demo/
+apps/dashboard/demo/public/
