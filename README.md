@@ -63,6 +63,11 @@ conversations over 60 days, with planted patterns: false resolutions, AI
 escapes to people, abandonment, and an AI agent that does worse on billing.
 Every number on the dashboard drills down to the conversations behind it.
 
+![One scored conversation: an AI agent tells a billing customer their payment is fixed, the customer says "Okay, thank you," and NRS counts it as Let down because they came back about the same problem 1.5 days later](docs/conversation.png)
+
+_A false resolution, as NRS shows it: the agent said it was fixed, the customer
+came back, so it counts as a failure. The transcript has personal details removed._
+
 ## Score with a real model
 
 ```bash
